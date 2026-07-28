@@ -28,7 +28,18 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const data = await res.json().catch(() => ({}))
 
   if (!res.ok) {
-    throw new Error(data.error || 'Something went wrong. Please try again.')
+    const validationError = Array.isArray(data.errors) && data.errors.length
+      ? data.errors[0].msg || data.errors[0].message || JSON.stringify(data.errors)
+      : data.errors && typeof data.errors === 'object'
+      ? Object.values(data.errors)
+          .flat()
+          .map((value) => (typeof value === 'string' ? value : JSON.stringify(value)))
+          .join(', ')
+      : undefined
+
+    throw new Error(
+      data.error || data.message || validationError || 'Something went wrong. Please try again.'
+    )
   }
 
   return data as T

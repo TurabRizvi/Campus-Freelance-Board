@@ -122,13 +122,23 @@ export default function ConversationPage() {
           messages.map((m) => {
             const isMine = m.sender_id === user?.user_id
             return (
-              <div key={m.message_id} style={{ display: 'flex', flexDirection: 'column', alignItems: isMine ? 'flex-end' : 'flex-start' }}>
+              <div
+                key={m.message_id}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: isMine ? 'flex-end' : 'flex-start',
+                  maxWidth: '78%',
+                  marginLeft: isMine ? 'auto' : 0,
+                  marginRight: isMine ? 0 : 'auto',
+                }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {isMine && (
                     <button
                       onClick={() => handleDeleteMessage(m.message_id)}
                       aria-label="Delete message"
-                      style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', opacity: 0.6, display: 'flex' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', opacity: 0.6, display: 'flex', flexShrink: 0 }}
                     >
                       <CloseIcon size={12} />
                     </button>

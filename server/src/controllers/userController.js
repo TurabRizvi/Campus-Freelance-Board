@@ -132,6 +132,34 @@ const getAllUsers = async (req, res, next) => {
   }
 }
 
+// ─── DIRECTORY (any authenticated user — browse all registered users) ──
+const getDirectory = async (req, res, next) => {
+  try {
+    const { role } = req.query
+
+    const users = await prisma.user.findMany({
+      where: {
+        status: 'active',
+        user_id: { not: req.user.user_id },
+        ...(role && { role }),
+      },
+      select: {
+        user_id: true,
+        full_name: true,
+        reg_no: true,
+        role: true,
+        profile_photo: true,
+      },
+      orderBy: { full_name: 'asc' },
+    })
+
+    res.json(users)
+
+  } catch (err) {
+    next(err)
+  }
+}
+
 // ─── SEARCH USERS (any authenticated user — for starting a chat) ──
 const searchUsers = async (req, res, next) => {
   try {
@@ -166,4 +194,4 @@ const searchUsers = async (req, res, next) => {
   }
 }
 
-export { getUserProfile, updateUserProfile, getAllUsers, searchUsers }
+export { getUserProfile, updateUserProfile, getAllUsers, searchUsers, getDirectory }

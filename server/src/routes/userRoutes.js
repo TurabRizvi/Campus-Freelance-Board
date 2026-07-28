@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getUserProfile, updateUserProfile, getAllUsers, searchUsers } from '../controllers/userController.js'
+import { getUserProfile, updateUserProfile, getAllUsers, searchUsers, getDirectory } from '../controllers/userController.js'
 import auth from '../middleware/auth.js'
 import roles from '../middleware/roles.js'
 
@@ -9,11 +9,13 @@ const router = Router()
 router.get('/', auth, roles('admin'), getAllUsers)
 
 // ─── Search users (any authenticated user — for starting a chat) ──
-// MUST come before the /:id route below, or "/search" gets swallowed
-// as if "search" were a user id.
 router.get('/search', auth, searchUsers)
 
-// ─── Get user profile ─────────────────────────────────────
+// ─── Directory (any authenticated user — browse everyone) ─────────
+router.get('/directory', auth, getDirectory)
+
+// ─── Get user profile — MUST be after /search and /directory above,
+// otherwise Express matches those words as if they were the :id ──
 router.get('/:id', auth, getUserProfile)
 
 // ─── Update user profile ──────────────────────────────────

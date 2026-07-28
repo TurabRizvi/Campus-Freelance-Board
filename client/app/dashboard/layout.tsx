@@ -13,6 +13,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/proposals': 'My Proposals',
   '/dashboard/contracts': 'Contracts',
   '/dashboard/messages': 'Messages',
+  '/dashboard/people': 'People',
+  '/dashboard/people': 'People',
   '/dashboard/certifications': 'Certifications',
   '/dashboard/notifications': 'Notifications',
   '/dashboard/settings': 'Settings',

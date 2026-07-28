@@ -1,8 +1,8 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
 
 export const UPLOADS_BASE_URL =
-  process.env.NEXT_PUBLIC_UPLOADS_URL || 'http://localhost:5000'
+  process.env.NEXT_PUBLIC_UPLOADS_URL || 'http://localhost:5001'
 
 // Every role maps 1:1 to the project flag color it produces when posting.
 export const ROLE_FLAG_COLOR: Record<string, string> = {

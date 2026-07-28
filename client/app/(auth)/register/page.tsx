@@ -1,0 +1,10 @@
+import type { Metadata } from 'next'
+import RegisterForm from '@/components/forms/RegisterForm'
+
+export const metadata: Metadata = {
+  title: 'Register — Campus Freelance Board',
+}
+
+export default function RegisterPage() {
+  return <RegisterForm />
+}

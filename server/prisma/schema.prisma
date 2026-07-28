@@ -1,0 +1,538 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ENUMS
+enum Role {
+  student
+  teacher
+  industry
+  admin
+}
+
+enum UserStatus {
+  pending
+  active
+  suspended
+  rejected
+}
+
+enum DocumentType {
+  certification
+  academic
+  company
+}
+
+enum VerificationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum CertStatus {
+  pending
+  approved
+  rejected
+  expired
+}
+
+enum Proficiency {
+  beginner
+  intermediate
+  expert
+}
+
+enum ProjectStatus {
+  open
+  in_progress
+  completed
+  cancelled
+  disputed
+}
+
+enum FlagType {
+  blue
+  orange
+  red
+}
+
+enum Visibility {
+  public
+  restricted
+  hidden
+}
+
+enum ProposalStatus {
+  pending
+  accepted
+  rejected
+  withdrawn
+}
+
+enum ContractStatus {
+  active
+  completed
+  cancelled
+  disputed
+}
+
+enum MilestoneStatus {
+  pending
+  submitted
+  approved
+  rejected
+}
+
+enum DisputeStatus {
+  open
+  under_review
+  resolved
+  closed
+}
+
+// CORE TABLES
+
+model User {
+  user_id       Int        @id @default(autoincrement())
+  reg_no        String     @unique @db.VarChar(20)
+  full_name     String     @db.VarChar(100)
+  email         String     @unique @db.VarChar(100)
+  password_hash String     @db.VarChar(255)
+  role          Role
+  status        UserStatus @default(pending)
+  profile_photo String?    @db.VarChar(255)
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+
+  student_profile         StudentProfile?
+  teacher_profile         TeacherProfile?
+  industry_profile        IndustryProfile?
+  verification_documents  VerificationDocument[]
+  certifications          Certification[]
+  freelancer_skills       FreelancerSkill[]
+  posted_projects         Project[]              @relation("PostedBy")
+  proposals               Proposal[]             @relation("FreelancerProposals")
+  client_contracts        Contract[]             @relation("ClientContracts")
+  freelancer_contracts    Contract[]             @relation("FreelancerContracts")
+  sent_messages           Message[]              @relation("SentMessages")
+  received_messages       Message[]              @relation("ReceivedMessages")
+  notifications           Notification[]
+  flags                   Flag[]                 @relation("UserFlags")
+  issued_flags            Flag[]                 @relation("IssuedFlags")
+  reputation_score        ReputationScore?
+  reviews_given           Review[]               @relation("ReviewsGiven")
+  reviews_received        Review[]               @relation("ReviewsReceived")
+  disputes_raised         Dispute[]              @relation("DisputesRaised")
+  disputes_against        Dispute[]              @relation("DisputesAgainst")
+  admin_logs              AdminLog[]
+  project_attachments     ProjectAttachment[]
+  proposal_attachments    ProposalAttachment[]
+  milestone_submissions   MilestoneSubmission[]
+  reviewed_documents      VerificationDocument[] @relation("ReviewedDocuments")
+  verified_certifications Certification[]        @relation("VerifiedCertifications")
+  resolved_disputes       Dispute[]              @relation("ResolvedDisputes")
+  resolved_contact_messages ContactMessage[] @relation("ResolvedContactMessages")
+
+  @@map("users")
+}
+
+model StudentProfile {
+  profile_id        Int     @id @default(autoincrement())
+  user_id           Int     @unique
+  department        String  @db.VarChar(100)
+  semester          Int
+  can_freelance     Boolean @default(true)
+  can_post_projects Boolean @default(true)
+  bio               String?
+  portfolio_link    String? @db.VarChar(255)
+
+  user User @relation(fields: [user_id], references: [user_id])
+
+  @@map("student_profiles")
+}
+
+model TeacherProfile {
+  profile_id    Int     @id @default(autoincrement())
+  user_id       Int     @unique
+  department    String  @db.VarChar(100)
+  designation   String  @db.VarChar(100)
+  office_number String? @db.VarChar(20)
+  bio           String?
+
+  user User @relation(fields: [user_id], references: [user_id])
+
+  @@map("teacher_profiles")
+}
+
+model IndustryProfile {
+  profile_id      Int     @id @default(autoincrement())
+  user_id         Int     @unique
+  company_name    String  @db.VarChar(150)
+  company_email   String  @db.VarChar(100)
+  industry_type   String  @db.VarChar(100)
+  company_website String? @db.VarChar(255)
+  company_address String
+
+  user User @relation(fields: [user_id], references: [user_id])
+
+  @@map("industry_profiles")
+}
+
+model VerificationDocument {
+  doc_id           Int                @id @default(autoincrement())
+  user_id          Int
+  document_type    DocumentType
+  file_path        String             @db.VarChar(255)
+  status           VerificationStatus @default(pending)
+  rejection_reason String?
+  uploaded_at      DateTime           @default(now())
+  reviewed_by      Int?
+  reviewed_at      DateTime?
+
+  user     User  @relation(fields: [user_id], references: [user_id])
+  reviewer User? @relation("ReviewedDocuments", fields: [reviewed_by], references: [user_id])
+
+  @@map("verification_documents")
+}
+
+// FREELANCING TABLES
+
+model Skill {
+  skill_id   Int      @id @default(autoincrement())
+  skill_name String   @unique @db.VarChar(100)
+  category   String   @db.VarChar(100)
+  created_at DateTime @default(now())
+
+  freelancer_skills FreelancerSkill[]
+  project_skills    ProjectSkill[]
+
+  @@map("skills")
+}
+
+model FreelancerSkill {
+  id          Int         @id @default(autoincrement())
+  user_id     Int
+  skill_id    Int
+  proficiency Proficiency
+
+  user  User  @relation(fields: [user_id], references: [user_id])
+  skill Skill @relation(fields: [skill_id], references: [skill_id])
+
+  @@unique([user_id, skill_id])
+  @@map("freelancer_skills")
+}
+
+model Certification {
+  cert_id      Int        @id @default(autoincrement())
+  user_id      Int
+  cert_name    String     @db.VarChar(150)
+  issuing_body String     @db.VarChar(150)
+  issue_date   DateTime   @db.Date
+  expiry_date  DateTime?  @db.Date
+  file_path    String     @db.VarChar(255)
+  status       CertStatus @default(pending)
+  verified_by  Int?
+  verified_at  DateTime?
+
+  user     User  @relation(fields: [user_id], references: [user_id])
+  verifier User? @relation("VerifiedCertifications", fields: [verified_by], references: [user_id])
+
+  @@map("certifications")
+}
+
+model Project {
+  project_id  Int           @id @default(autoincrement())
+  posted_by   Int
+  title       String        @db.VarChar(200)
+  description String
+  budget_min  Decimal       @db.Decimal(10, 2)
+  budget_max  Decimal       @db.Decimal(10, 2)
+  deadline    DateTime      @db.Date
+  status      ProjectStatus @default(open)
+  flag        FlagType      @default(blue)
+  visibility  Visibility    @default(public)
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @updatedAt
+
+  poster      User                @relation("PostedBy", fields: [posted_by], references: [user_id])
+  skills      ProjectSkill[]
+  proposals   Proposal[]
+  contract    Contract?
+  attachments ProjectAttachment[]
+
+  @@map("projects")
+}
+
+model ProjectSkill {
+  id         Int @id @default(autoincrement())
+  project_id Int
+  skill_id   Int
+
+  project Project @relation(fields: [project_id], references: [project_id])
+  skill   Skill   @relation(fields: [skill_id], references: [skill_id])
+
+  @@unique([project_id, skill_id])
+  @@map("project_skills")
+}
+
+model Proposal {
+  proposal_id     Int            @id @default(autoincrement())
+  project_id      Int
+  freelancer_id   Int
+  cover_letter    String
+  proposed_amount Decimal        @db.Decimal(10, 2)
+  estimated_days  Int
+  status          ProposalStatus @default(pending)
+  submitted_at    DateTime       @default(now())
+
+  project     Project              @relation(fields: [project_id], references: [project_id])
+  freelancer  User                 @relation("FreelancerProposals", fields: [freelancer_id], references: [user_id])
+  contract    Contract?
+  attachments ProposalAttachment[]
+
+  @@unique([project_id, freelancer_id])
+  @@map("proposals")
+}
+
+// CONTRACTS & WORK TABLES
+
+model Contract {
+  contract_id   Int            @id @default(autoincrement())
+  project_id    Int            @unique
+  proposal_id   Int            @unique
+  client_id     Int
+  freelancer_id Int
+  agreed_amount Decimal        @db.Decimal(10, 2)
+  start_date    DateTime       @db.Date
+  end_date      DateTime       @db.Date
+  status        ContractStatus @default(active)
+  created_at    DateTime       @default(now())
+
+  project    Project     @relation(fields: [project_id], references: [project_id])
+  proposal   Proposal    @relation(fields: [proposal_id], references: [proposal_id])
+  client     User        @relation("ClientContracts", fields: [client_id], references: [user_id])
+  freelancer User        @relation("FreelancerContracts", fields: [freelancer_id], references: [user_id])
+  milestones Milestone[]
+  reviews    Review[]
+  dispute    Dispute?
+  messages   Message[]
+
+  @@map("contracts")
+}
+
+model Milestone {
+  milestone_id Int             @id @default(autoincrement())
+  contract_id  Int
+  title        String          @db.VarChar(200)
+  description  String?
+  amount       Decimal         @db.Decimal(10, 2)
+  due_date     DateTime        @db.Date
+  status       MilestoneStatus @default(pending)
+  order_no     Int
+
+  contract    Contract              @relation(fields: [contract_id], references: [contract_id])
+  submissions MilestoneSubmission[]
+
+  @@map("milestones")
+}
+
+model MilestoneSubmission {
+  submission_id Int                @id @default(autoincrement())
+  milestone_id  Int
+  submitted_by  Int
+  file_path     String?            @db.VarChar(255)
+  notes         String?
+  submitted_at  DateTime           @default(now())
+  reviewed_at   DateTime?
+  status        VerificationStatus @default(pending)
+
+  milestone Milestone @relation(fields: [milestone_id], references: [milestone_id])
+  submitter User      @relation(fields: [submitted_by], references: [user_id])
+
+  @@map("milestone_submissions")
+}
+
+// TRUST & REPUTATION TABLES
+
+model Review {
+  review_id   Int      @id @default(autoincrement())
+  contract_id Int
+  reviewer_id Int
+  reviewee_id Int
+  rating      Decimal  @db.Decimal(2, 1)
+  comment     String?
+  created_at  DateTime @default(now())
+
+  contract Contract @relation(fields: [contract_id], references: [contract_id])
+  reviewer User     @relation("ReviewsGiven", fields: [reviewer_id], references: [user_id])
+  reviewee User     @relation("ReviewsReceived", fields: [reviewee_id], references: [user_id])
+
+  @@unique([contract_id, reviewer_id])
+  @@map("reviews")
+}
+
+model Flag {
+  flag_id    Int       @id @default(autoincrement())
+  user_id    Int
+  flag_type  FlagType
+  reason     String
+  issued_by  Int
+  issued_at  DateTime  @default(now())
+  expires_at DateTime?
+  is_active  Boolean   @default(true)
+
+  user   User @relation("UserFlags", fields: [user_id], references: [user_id])
+  issuer User @relation("IssuedFlags", fields: [issued_by], references: [user_id])
+
+  @@map("flags")
+}
+
+model ReputationScore {
+  score_id           Int      @id @default(autoincrement())
+  user_id            Int      @unique
+  avg_rating         Decimal  @default(0.00) @db.Decimal(3, 2)
+  total_reviews      Int      @default(0)
+  completed_projects Int      @default(0)
+  weighted_score     Decimal  @default(0.00) @db.Decimal(5, 2)
+  last_calculated    DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id])
+
+  @@map("reputation_scores")
+}
+
+// COMMUNICATION TABLES
+
+model Message {
+  message_id  Int      @id @default(autoincrement())
+  sender_id   Int
+  receiver_id Int
+  contract_id Int?
+  content     String
+  is_read     Boolean  @default(false)
+  sent_at     DateTime @default(now())
+
+  sender   User      @relation("SentMessages", fields: [sender_id], references: [user_id])
+  receiver User      @relation("ReceivedMessages", fields: [receiver_id], references: [user_id])
+  contract Contract? @relation(fields: [contract_id], references: [contract_id])
+
+  @@map("messages")
+}
+
+model Notification {
+  notification_id Int      @id @default(autoincrement())
+  user_id         Int
+  type            String   @db.VarChar(50)
+  message         String
+  is_read         Boolean  @default(false)
+  reference_id    Int?
+  reference_type  String?  @db.VarChar(50)
+  created_at      DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id])
+
+  @@map("notifications")
+}
+
+model Dispute {
+  dispute_id  Int           @id @default(autoincrement())
+  contract_id Int           @unique
+  raised_by   Int
+  against     Int
+  reason      String
+  status      DisputeStatus @default(open)
+  resolution  String?
+  resolved_by Int?
+  created_at  DateTime      @default(now())
+  resolved_at DateTime?
+
+  contract Contract @relation(fields: [contract_id], references: [contract_id])
+  raiser   User     @relation("DisputesRaised", fields: [raised_by], references: [user_id])
+  opponent User     @relation("DisputesAgainst", fields: [against], references: [user_id])
+  resolver User?    @relation("ResolvedDisputes", fields: [resolved_by], references: [user_id])
+
+  @@map("disputes")
+}
+
+// ATTACHMENT TABLES
+
+model ProjectAttachment {
+  attachment_id Int      @id @default(autoincrement())
+  project_id    Int
+  uploaded_by   Int
+  file_path     String   @db.VarChar(255)
+  file_name     String   @db.VarChar(150)
+  file_type     String   @db.VarChar(50)
+  uploaded_at   DateTime @default(now())
+
+  project  Project @relation(fields: [project_id], references: [project_id])
+  uploader User    @relation(fields: [uploaded_by], references: [user_id])
+
+  @@map("project_attachments")
+}
+
+model ProposalAttachment {
+  attachment_id Int      @id @default(autoincrement())
+  proposal_id   Int
+  uploaded_by   Int
+  file_path     String   @db.VarChar(255)
+  file_name     String   @db.VarChar(150)
+  file_type     String   @db.VarChar(50)
+  uploaded_at   DateTime @default(now())
+
+  proposal Proposal @relation(fields: [proposal_id], references: [proposal_id])
+  uploader User     @relation(fields: [uploaded_by], references: [user_id])
+
+  @@map("proposal_attachments")
+}
+
+// ADMIN TABLES
+
+model AdminLog {
+  log_id       Int      @id @default(autoincrement())
+  admin_id     Int
+  action       String   @db.VarChar(100)
+  target_type  String   @db.VarChar(50)
+  target_id    Int
+  notes        String?
+  performed_at DateTime @default(now())
+
+  admin User @relation(fields: [admin_id], references: [user_id])
+
+  @@map("admin_logs")
+}
+
+model IndustryRegSequence {
+  seq_id      Int      @id @default(autoincrement())
+  last_number Int      @default(0)
+  prefix      String   @default("IND") @db.VarChar(10)
+  updated_at  DateTime @updatedAt
+
+  @@map("industry_reg_sequences")
+}
+
+enum ContactStatus {
+  new
+  read
+  resolved
+}
+
+model ContactMessage {
+  contact_id  Int           @id @default(autoincrement())
+  name        String        @db.VarChar(100)
+  email       String        @db.VarChar(100)
+  subject     String        @db.VarChar(150)
+  message     String
+  status      ContactStatus @default(new)
+  resolved_by Int?
+  resolved_at DateTime?
+  created_at  DateTime      @default(now())
+
+  resolver User? @relation("ResolvedContactMessages", fields: [resolved_by], references: [user_id])
+
+  @@map("contact_messages")
+}
